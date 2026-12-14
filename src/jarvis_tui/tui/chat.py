@@ -3,7 +3,10 @@ import asyncio
 from textual import on, work
 from textual.app import App, ComposeResult
 from textual.containers import VerticalScroll
-from textual.widgets import Header, Input, Static, Footer
+from textual.widgets import Header, Input, Static, Footer, Markdown
+
+from jarvis_tui.agent import build_agent
+
 
 class ChatApp(App):
     TITLE="JARVIS"
@@ -34,6 +37,11 @@ class ChatApp(App):
     .loading { color: $text 60%; }
     """
 
+    def __init__(self) -> None:
+        super().__init__()
+        self.agent = build_agent()
+        self.history = []
+
     def compose(self) -> ComposeResult:
         yield Header()
         # yield Static("Bonjour 👋")
@@ -53,9 +61,12 @@ class ChatApp(App):
         self.show_message(text, classes="user")
         self.get_response(text)
 
-    def show_message(self, text: str, classes: str = "") -> None:
+    def show_message(self, text: str, with_markdown: bool = False, classes: str = "") -> None:
         conversation = self.query_one("#conversation", VerticalScroll)
-        conversation.mount(Static(text, classes=f"message {classes}"))
+        if with_markdown:
+            conversation.mount(Markdown(text, classes=classes))
+        else:
+            conversation.mount(Static(text, classes=f"message {classes}"))
         conversation.anchor()
 
     @work(exclusive=True)
@@ -65,19 +76,21 @@ class ChatApp(App):
         prompt = self.query_one("#prompt", Input)
 
         prompt.disabled = True
-        conversation.mount(loading)
+        await conversation.mount(loading)
         conversation.anchor()
 
         try:
-            await asyncio.sleep(2)
-            self.show_message("Voilà votre réponse...", "agent")
+            response = await self.agent.run(text, message_history=self.history)
+            self.history = response.all_messages()
+            self.show_message(response.output, with_markdown=True, classes="agent")
         except Exception as error:
             self.show_message(f"⚠️ {error}", classes="error")
         finally:
             if loading.is_mounted:
-                loading.remove()
+                await loading.remove()
             prompt.disabled = False
             prompt.focus()
+            conversation.anchor()
 
 app = ChatApp()
 
