@@ -50,8 +50,18 @@ uniquement `.env`.
 uv run python -m jarvis_tui.tui.chat
 ```
 
-> La TUI est encore reliée à une réponse factice ; le branchement du vrai agent
-> correspond à l'étape 5 de `TUTORIEL_TUI.md`.
+Raccourcis clavier :
+
+| Touche | Action |
+|---|---|
+| `Entrée` | Envoyer le message |
+| `Échap` | Annuler la réponse en cours |
+| `Ctrl+Q` | Quitter |
+
+La TUI affiche la réponse en streaming, affiche la réflexion du modèle dans un
+bloc séparé (atténué/italique) quand il y en a une, indique l'état courant
+(réflexion, réponse, appel d'outil) et conserve l'historique de la conversation
+tant que l'application reste ouverte.
 
 ### Interface web
 
@@ -86,7 +96,7 @@ src/jarvis_tui/
 ├── agent.py                # build_agent() : modèle, instructions, capacités
 ├── tools.py                # Outils Python (heure, notes, tablature…)
 ├── notes.txt               # Notes enregistrées par l'utilisateur
-└── tui/chat.py             # Application Textual
+└── tui/chat.py             # Application Textual (chat en streaming)
 .agents/skills/             # Skills chargés à la demande par l'agent
 TUTORIEL_TUI.md             # Tutoriel pas à pas du projet
 ```

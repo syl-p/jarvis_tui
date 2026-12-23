@@ -5,6 +5,7 @@ build/
 dist/
 wheels/
 *.egg-info
+*.log
 
 # Virtual environments
 .venv
@@ -12,8 +13,11 @@ wheels/
 
 # Editor
 .history
-.logfire
 .idea
 
 # Environnement local (copiez .env.example en .env)
 .env
+
+# Données locales générées par les outils
+/workspace/notes/
+/workspace/tasks.md
