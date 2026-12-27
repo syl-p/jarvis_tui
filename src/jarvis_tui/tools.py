@@ -76,6 +76,28 @@ def write_note(title: str, text: str) -> str:
     path.write_text(f"# {title}\n\n{text}\n", encoding="utf-8")
     return str(path)
 
+def complete_task(text: str) -> str:
+    """Coche une tâche ouverte dont le libellé contient `text`."""
+    journal("complete_task")
+    if not TASKS_FILE.is_file():
+        return "Aucune tâche."
+    needle = text.strip().casefold()
+    if not needle:
+        return "Précisez une tâche."
+    lines = TASKS_FILE.read_text(encoding="utf-8").splitlines(keepends=True)
+    found = [
+        i for i, line in enumerate(lines)
+        if line.lstrip().startswith("- [ ]") and needle in line.casefold()
+    ]
+    if not found:
+        return f"Aucune tâche ouverte ne contient « {text} »."
+    if len(found) > 1:
+        return "Tâche ambiguë : " + " | ".join(lines[i].strip() for i in found[:5])
+    i = found[0]
+    lines[i] = lines[i].replace("- [ ]", "- [x]", 1)
+    TASKS_FILE.write_text("".join(lines), encoding="utf-8")
+    return f"Terminée : {lines[i].strip()}"
+
 
 # Remplacé par FileSystem (read_file) côté capability.
 # def read_note(path: str) -> str:

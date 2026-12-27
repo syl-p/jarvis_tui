@@ -15,12 +15,11 @@ from pydantic_ai import (
     ThinkingPart,
     ThinkingPartDelta,
     PartEndEvent,
-    conversation,
 )
 from textual import on, work
 from textual.app import App, ComposeResult
 from textual.containers import VerticalScroll, Horizontal
-from textual.widgets import Header, Input, Static, Footer, Markdown, DirectoryTree
+from textual.widgets import Collapsible, Header, Input, Static, Footer, Markdown, DirectoryTree
 
 from jarvis_tui.agent import build_agent
 from jarvis_tui.tui.document_screen import DocumentScreen
@@ -50,9 +49,17 @@ class ChatApp(App):
         padding: 0 1;
     }
     .thinking {
+        margin: 0 2;
+        background: transparent;
+        border-top: none;
+    }
+    .thinking CollapsibleTitle {
         color: $text-muted;
         text-style: italic;
-        margin: 0 2;
+    }
+    .thinking Markdown {
+        color: $text-muted;
+        text-style: italic;
     }
     .message.agent {
         background: $secondary 15%;
@@ -121,8 +128,9 @@ class ChatApp(App):
 
     def action_dayli(self) -> None:
         prompt_text = (
-            "Fais la revue du jour : lis les notes d'aujourd'hui, "
-            "liste les tâches ouvertes, rédige un résumé et enregistre-le."
+            "Fais la revue du jour : charge d'abord le skill `revue-du-jour` via "
+            "`load_capability`, puis suis exactement sa structure en collectant les notes "
+            "d'aujourd'hui, les tâches ouvertes et les mails non lus, et enregistre le rapport."
         )
         self.show_message(prompt_text, classes="user")
         self._worker = self.get_response(prompt_text)
@@ -161,6 +169,7 @@ class ChatApp(App):
 
         flux = Markdown.get_stream(response)
         flux_thinking = None
+        think_box = None
         try:
             async with self.agent.run_stream_events(
                 text, message_history=self.history
@@ -170,10 +179,16 @@ class ChatApp(App):
                         # THINKING
                         case PartStartEvent(part=ThinkingPart(content=txt)):
                             status.content = "◌  Réflexion en cours…"
-                            # Mount element
-                            thinking = Markdown(classes="thinking")
-                            await conversation.mount(thinking, before=response)
+
+                            # Mount think box
+                            think_box = Collapsible(
+                                title="💭 Réflexion…", collapsed=True, classes="thinking"
+                            )
+                            thinking = Markdown()
+                            await conversation.mount(think_box, before=response)
+                            await think_box.query_one(Collapsible.Contents).mount(thinking)
                             flux_thinking = Markdown.get_stream(thinking)
+
                             if txt:
                                 await flux_thinking.write(txt)
                         case PartDeltaEvent(

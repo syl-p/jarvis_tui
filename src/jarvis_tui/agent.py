@@ -10,8 +10,8 @@ from pydantic_ai.providers.ollama import OllamaProvider
 from pydantic_ai_harness import FileSystem, Skills, SubAgent, SubAgents
 
 from jarvis_tui.tools import (
-    TOOLS,
-    add_task,
+    complete_task,
+    date_and_time,
     list_notes,
     list_tasks,
     write_note,
@@ -41,16 +41,8 @@ reader_agent = Agent(
         LocalWorkspace(project_root / "workspace"),
         FileSystem(read_only=True),
     ],
-    tools=[list_notes, list_tasks, add_task],
+    tools=[list_notes, list_tasks],
 )
-writter_agent = Agent(
-    model=model,
-    name="synthetiseur",
-    description="Writes a Markdown document and saves it.",
-    instructions="Produce concise Markdown, then save it.",
-    tools=[write_note],
-)
-
 
 def build_agent() -> Agent:
     instructions = os.getenv("JARVIS_INSTRUCTIONS", "").strip()
@@ -67,15 +59,11 @@ def build_agent() -> Agent:
                     SubAgent(
                         reader_agent,
                         description="Use for ANY question about notes or tasks (search, list, read, add). Always delegate these.",
-                    ),
-                    SubAgent(
-                        writter_agent,
-                        description="Use to draft and save a Markdown document from gathered information.",
-                    ),
+                    )
                 ],
                 max_depth=2,
                 forward_usage=True,
             ),
         ],
-        tools=[*TOOLS, *MAIL_TOOLS],
+        tools=[date_and_time, write_note, complete_task, *MAIL_TOOLS],
     )
