@@ -61,6 +61,17 @@ class ChatApp(App):
         color: $text-muted;
         text-style: italic;
     }
+    .tool {
+        margin: 0 2 1 2;
+        background: transparent;
+        border-top: none;
+    }
+    .tool CollapsibleTitle {
+        color: $text-muted;
+    }
+    .tool Markdown {
+        color: $text-muted;
+    }
     .message.agent {
         background: $secondary 15%;
         padding: 0 1;
@@ -213,9 +224,19 @@ class ChatApp(App):
                         # TOOLING
                         case FunctionToolCallEvent(part=part):
                             status.content = "◌  Appel d’un outil…"
-                            await flux.write(f"\n\n> 🔧 `{part.tool_name}`\n\n")
+                            # await flux.write(f"\n\n> 🔧 `{part.tool_name}`\n\n")
                         case FunctionToolResultEvent(part=part):
-                            await flux.write(f"{str(part.content).strip()}\n\n")
+                            output = str(part.content).strip()
+
+                            # Mount tool result box
+                            tool_result_box = Collapsible(
+                            Markdown(output),
+                                title=f"🔧 {part.tool_name}",
+                                collapsed=True,
+                                classes="tool",
+                            )
+                            await conversation.mount(tool_result_box, before=response)
+
                             if part.tool_name in {"write_note"}:
                                 path = Path(str(part.content))
                                 if path.exists() and path.suffix == ".md":
